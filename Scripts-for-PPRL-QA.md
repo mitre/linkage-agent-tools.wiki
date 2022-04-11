@@ -33,7 +33,10 @@ This page describes the QA scripts that are included in the linkage-agent-tools 
 
 # The Scripts
 
-## project_matching_freq.js 
+## backtrace.py
+
+
+## project_matching_freq.py
 
 #### Script
 ```
@@ -64,7 +67,7 @@ project_matching_freq tells us the total number of run results by project, acros
 
 
 
-## freqs_of_matching_projs.js 
+## freqs_of_matching_projs.py
 
 #### Script
 ```
@@ -101,25 +104,68 @@ If we imagine a scenario where the data and matching process were perfect, every
 
 ## exact_matches.py
 
+This script compares the hashes across all sites for a single project to count the number of exact matches between each pair of sites and across all sites.
 
 #### Sample Output
 
 ```
+COUNTING EXACT MATCHES FOR name-sex-dob-zip
+Size of site_a: 819
+Size of site_b: 819
+Size of site_c: 819
+Size of site_d: 819
+Size of site_e: 819
+Size of site_f: 819
+Total exact matches between site_a and site_b: 186
+Total exact matches between site_a and site_c: 109
+Total exact matches between site_a and site_d: 88
+Total exact matches between site_a and site_e: 104
+Total exact matches between site_a and site_f: 181
+Total exact matches between site_b and site_c: 189
+Total exact matches between site_b and site_d: 124
+Total exact matches between site_b and site_e: 71
+Total exact matches between site_b and site_f: 102
+Total exact matches between site_c and site_d: 188
+Total exact matches between site_c and site_e: 111
+Total exact matches between site_c and site_f: 74
+Total exact matches between site_d and site_e: 173
+Total exact matches between site_d and site_f: 132
+Total exact matches between site_e and site_f: 176
 
+Total exact matches for name-sex-dob-zip: 1303
 ```
 
 #### Interpreting the Results
 
+`Size of {site}:` == the number of UNIQUE hashes provided by the data owner. If the number of unique hashes is a fraction of the total number of hashes/lines in the file, then it's possible the data may not have been appropriately deduplicated. (Or in other words, they may have included multiple rows per individual, which the current tool suite does not support)
 
+`Total exact matches between {site_a} and {site_b}` == the number of unique hashes that appear in both sites, ie, the intersection between the two sites.
 
+`Total exact matches for {project}` == the number of exact matching hashes across all pairs of sites for the given project. This is the union of the exact matches between all sets of pairs. 
 
 ## project_review.py
+This script attempts to determine the impact of dropping one anonlink project from the set. (For example, CODI 1.0 originally used 4 projects, but this script was used to assist in determining the impact of dropping the `name-sex-dob-parents` project)
 
+Note that because of the complexities and randomness of the deconfliction logic, this tool cannot perfectly predict the impact of dropping a project in all cases. Also note that the results cannot be combined to determine the impact of dropping multiple projects at once.
 
 #### Sample Output
 
 ```
-
+Total number of matches: 1454
+Total number of matched pairs (run_results): 4491
+NAME-SEX-DOB-PHONE
+1445 results have a match on name-sex-dob-phone
+4 results have a match ONLY on name-sex-dob-phone
+Total # of changes by removing this project: 25
+LINKID 94e94e28-b9b3-11ec-81b7-acde48001122 was created using only name-sex-dob-phone -- sites: ['site_e', 'site_a']
+LINKID 94eb169a-b9b3-11ec-81b7-acde48001122 was created using only name-sex-dob-phone -- sites: ['site_c', 'site_d']
+LINKID 94eb37f6-b9b3-11ec-81b7-acde48001122 was created using only name-sex-dob-phone -- sites: ['site_f', 'site_e']
+LINKID 94eb9606-b9b3-11ec-81b7-acde48001122 was created using only name-sex-dob-phone -- sites: ['site_f', 'site_e']
+LINKID 94e8a16c-b9b3-11ec-81b7-acde48001122 links to site_f only by name-sex-dob-phone -- remaining links are ['site_a', 'site_b']
+LINKID 94e8b544-b9b3-11ec-81b7-acde48001122 links to site_a only by name-sex-dob-phone -- remaining links are ['site_d', 'site_e', 'site_f']
+LINKID 94e8cbe2-b9b3-11ec-81b7-acde48001122 links to site_f only by name-sex-dob-phone -- remaining links are ['site_a', 'site_b', 'site_c']
+LINKID 94e93dca-b9b3-11ec-81b7-acde48001122 links to site_f only by name-sex-dob-phone -- remaining links are ['site_a', 'site_e']
+LINKID 94e9a0a8-b9b3-11ec-81b7-acde48001122 links to site_e only by name-sex-dob-phone -- remaining links are ['site_b', 'site_f', 'site_a']
 ```
 
 #### Interpreting the Results
@@ -128,15 +174,14 @@ If we imagine a scenario where the data and matching process were perfect, every
 
 
 
-## matching_project_shapes.js 
-
-2 options: https://gist.github.com/dehall/eba5b7ce4ca1f2c7c5708d0897efdb04
+## matching_project_shapes.py
 
 
 #### Sample Output
+This script works in different ways depending on which version of Mongo is present. 
 
-```
- 
+For version 4.4 and newer, this script will use a $function-based approach, producing results like the following:
+``` 
 { _id:
    { 'name-sex-dob-addr': 1,
      'name-sex-dob-parents': 1,
@@ -157,7 +202,7 @@ If we imagine a scenario where the data and matching process were perfect, every
   total: 15 }
 ```
 
-
+For earlier versions, results will look like this:
 ```
 { _id: ',addr,parents,phone,zip', count: 1281 }
 { _id: ',addr,addr,parents,phone,zip', count: 52 }
@@ -168,7 +213,7 @@ If we imagine a scenario where the data and matching process were perfect, every
 ```
 
 #### Interpreting the Results
+This script counts the number of instances of match groups that have a certain "shape" of run results, where "shape" means the number and type of results of each project. In a perfect world with perfect data and perfect matching algorithms, every match group would have a "shape" of 1-each of all projects. 
 
-
-
-
+If a "single-project match" is near the top of the list, for example: `{ "_id": ",zip", "count": 19837}`
+this indicates that project may be contributing more significantly to matches than the other projects. This also means that this project is finding matches between individuals that other projects are not finding, so depending on the key field, this may suggest the matching threshold for a project is too low. 
