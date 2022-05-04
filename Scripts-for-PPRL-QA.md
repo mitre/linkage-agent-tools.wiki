@@ -25,11 +25,12 @@ This page describes the QA scripts that are included in the linkage-agent-tools 
     {
       "site_d": 317,
       "site_e": 732,
-      "project": "name-sex-dob-parents"
+      "project": "name-sex-dob-addr"
     }
   ]
 }
 ```
+Note that this example is completely synthetic, and even if it were real data, the numbers shown here are not unique identifiers. The numbers refer to the position of a hash in the list of hashes provided by an organization. (i.e., `"site_c": 518` refers to the hash on line 518 in the file provided by site_c)
 
 # The Scripts
 
